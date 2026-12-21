@@ -1,17 +1,29 @@
 import { getDb } from '@/lib/server/db.js';
 import { handleMessage } from '@/lib/pipeline/handleMessage.js';
 import { sameOrigin, shopFrom } from '@/lib/server/session.js';
+import { messageSchema } from '@/lib/server/schemas.js';
+
+const bad = (error, status = 400) => Response.json({ error }, { status });
 
 export async function POST(req) {
   const from = shopFrom(req);
-  if (!from) return Response.json({ error: 'not signed in' }, { status: 401 });
-  if (!sameOrigin(req)) return Response.json({ error: 'forbidden' }, { status: 403 });
-  const body = await req.json();
-  const { text, audioBase64, mime } = body;
+  if (!from) return bad('not signed in', 401);
+  if (!sameOrigin(req)) return bad('forbidden', 403);
+
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return bad('body must be JSON');
+  }
+  const input = messageSchema.safeParse(body);
+  if (!input.success) return bad(input.error.issues.map(i => (i.path.length ? i.path.join('.') + ': ' : '') + i.message).join('; '));
+  const { text, audioBase64, mime } = input.data;
+
   try {
     const out = await handleMessage(await getDb(), {
       channel: 'simulator', from, kind: audioBase64 ? 'audio' : 'text',
-      text: text ? text.trim() : '', audio: audioBase64 ? Buffer.from(audioBase64, 'base64') : undefined, mime,
+      text: text || '', audio: audioBase64 ? Buffer.from(audioBase64, 'base64') : undefined, mime,
     });
     return Response.json({
       transcript: out.transcript, reply: out.reply, speech: out.speech, language: out.language,
@@ -19,6 +31,7 @@ export async function POST(req) {
       audioBase64: out.audio ? out.audio.toString('base64') : null,
     });
   } catch (err) {
-    return Response.json({ error: err.message, stack: err.stack }, { status: 500 });
+    console.error('[message]', err);
+    return bad('could not process the message', 500);
   }
 }
