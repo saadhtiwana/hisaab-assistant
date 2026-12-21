@@ -2,6 +2,7 @@ import { getDb } from '@/lib/server/db.js';
 import { handleMessage } from '@/lib/pipeline/handleMessage.js';
 import { sameOrigin, shopFrom } from '@/lib/server/session.js';
 import { messageSchema } from '@/lib/server/schemas.js';
+import { clientIp, rateLimit } from '@/lib/server/rateLimit.js';
 
 const bad = (error, status = 400) => Response.json({ error }, { status });
 
@@ -9,6 +10,14 @@ export async function POST(req) {
   const from = shopFrom(req);
   if (!from) return bad('not signed in', 401);
   if (!sameOrigin(req)) return bad('forbidden', 403);
+
+  // 20 messages a minute per address is far above what a person speaking can send
+  const limit = rateLimit('msg:' + clientIp(req));
+  if (!limit.ok) {
+    return Response.json({ error: 'too many requests, try again shortly' }, {
+      status: 429, headers: { 'Retry-After': String(limit.retryAfter) },
+    });
+  }
 
   let body;
   try {
