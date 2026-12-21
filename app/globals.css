@@ -82,10 +82,7 @@ svg.mark { flex: none; display: block; }
 button.glass:hover { background: rgba(255, 255, 255, 0.24); }
 .glass svg { width: 16px; height: 16px; }
 .shop span { color: rgba(255, 255, 255, 0.7); }
-.shop input {
-  width: 118px; border: 0; background: none; outline: none; color: #fff;
-  font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 500;
-}
+.shop b { font-weight: 500; font-variant-numeric: tabular-nums; }
 
 /* ---------- hero (empty state) ---------- */
 .hero {

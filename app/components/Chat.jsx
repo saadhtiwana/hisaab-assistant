@@ -39,10 +39,6 @@ function Formatted({ text }) {
   ));
 }
 
-function newShopNumber() {
-  return '92300' + String(Math.floor(Math.random() * 1e7)).padStart(7, '0');
-}
-
 export default function Chat() {
   const [shop, setShop] = useState('');
   const [messages, setMessages] = useState([{ id: 0, who: 'bot', text: WELCOME, time: '' }]);
@@ -60,13 +56,12 @@ export default function Chat() {
   const nextId = useRef(1);
 
   useEffect(() => {
-    let saved = localStorage.getItem('hisaab-shop');
-    if (!saved) { saved = newShopNumber(); localStorage.setItem('hisaab-shop', saved); }
-    setShop(saved);
+    // the server picks the shop and keeps it in an httpOnly cookie
+    fetch('/api/session', { method: 'POST' }).then(r => r.json()).then(s => setShop(s.shop)).catch(() => {});
     fetch('/api/config').then(r => r.json()).then(c => { caps.current = c; }).catch(() => {});
   }, []);
 
-  useEffect(() => { if (shop) refresh(shop); }, [shop]);
+  useEffect(() => { if (shop) refresh(); }, [shop]);
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: 'smooth' });
@@ -78,9 +73,9 @@ export default function Chat() {
     return id;
   }
 
-  async function refresh(number = shop) {
+  async function refresh() {
     try {
-      const res = await fetch('/api/state?from=' + encodeURIComponent(number));
+      const res = await fetch('/api/state');
       if (res.ok) setBooks(await res.json());
     } catch { /* side panel only */ }
   }
@@ -103,7 +98,7 @@ export default function Chat() {
       const res = await fetch('/api/message', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: shop, ...payload }),
+        body: JSON.stringify(payload),
       });
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || res.status);
@@ -237,15 +232,10 @@ export default function Chat() {
           <Logo />
         </button>
         <span className="grow" />
-        <label className="glass shop">
+        <div className="glass shop">
           <span>Shop</span>
-          <input
-            value={shop}
-            onChange={e => { setShop(e.target.value); localStorage.setItem('hisaab-shop', e.target.value); }}
-            inputMode="numeric"
-            aria-label="Shop number"
-          />
-        </label>
+          <b>{shop}</b>
+        </div>
         <button className="glass" onClick={() => setPanel('books')}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h11" /></svg>
           <span>Books</span>
