@@ -1,0 +1,20 @@
+import { getDb } from '@/lib/server/db.js';
+import { handleMessage } from '@/lib/pipeline/handleMessage.js';
+
+export async function POST(req) {
+  const body = await req.json();
+  const { from, text, audioBase64, mime } = body;
+  try {
+    const out = await handleMessage(await getDb(), {
+      channel: 'simulator', from: String(from), kind: audioBase64 ? 'audio' : 'text',
+      text: text ? text.trim() : '', audio: audioBase64 ? Buffer.from(audioBase64, 'base64') : undefined, mime,
+    });
+    return Response.json({
+      transcript: out.transcript, reply: out.reply, speech: out.speech, language: out.language,
+      intent: out.intent, parser: out.parser, parsed: out.parsed,
+      audioBase64: out.audio ? out.audio.toString('base64') : null,
+    });
+  } catch (err) {
+    return Response.json({ error: err.message, stack: err.stack }, { status: 500 });
+  }
+}
