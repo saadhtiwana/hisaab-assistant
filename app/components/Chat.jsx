@@ -29,8 +29,15 @@ const WELCOME = "Assalam o Alaikum! Bol kar ya likh kar apna hisaab bhejein.\nJa
 const rs = n => 'Rs ' + Number(n || 0).toLocaleString('en-PK', { maximumFractionDigits: 2 });
 const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const isRtl = s => /[\u0600-\u06FF]/.test(s || '');
-// *bold* and line breaks in replies
-const format = text => (text || '').replace(/\*(.+?)\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+// *bold* and line breaks, built as React elements so any HTML in a message stays plain text
+function Formatted({ text }) {
+  return (text || '').split('\n').map((line, i) => (
+    <span key={i}>
+      {i > 0 && <br />}
+      {line.split(/\*(.+?)\*/g).map((part, j) => (j % 2 ? <b key={j}>{part}</b> : part))}
+    </span>
+  ));
+}
 
 function newShopNumber() {
   return '92300' + String(Math.floor(Math.random() * 1e7)).padStart(7, '0');
@@ -292,7 +299,7 @@ export default function Chat() {
                   {m.who === 'bot' && <span className="avatar"><Mark size={13} accent="#0088FF" /></span>}
                   <div className="body">
                     {m.voice && <span className="voice-tag">Voice note</span>}
-                    <div className="text" dangerouslySetInnerHTML={{ __html: format(m.text) }} />
+                    <div className="text"><Formatted text={m.text} /></div>
                     {m.time && (
                       <div className="meta">
                         {m.out && (
