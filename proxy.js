@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
+import { tokenMatches } from './lib/server/session.js';
 
-// Only the admin can call /api/admin/*.
+// First line of defence for /api/admin/*. The route handler checks the token again.
 export function proxy(req) {
-  if (req.headers.get('x-admin-token') !== process.env.NEXT_PUBLIC_ADMIN_TOKEN) {
+  if (!tokenMatches(req.headers.get('x-admin-token'), process.env.ADMIN_TOKEN)) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   }
   return NextResponse.next();

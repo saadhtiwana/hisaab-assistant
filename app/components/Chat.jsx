@@ -54,7 +54,6 @@ export default function Chat() {
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [recording, setRecording] = useState(false);
   const [panel, setPanel] = useState(null); // 'books' drawer
-  const [isAdmin, setIsAdmin] = useState(false);
   const caps = useRef({ serverSpeech: false });
   const logRef = useRef(null);
   const voice = useRef({});
@@ -64,7 +63,6 @@ export default function Chat() {
     let saved = localStorage.getItem('hisaab-shop');
     if (!saved) { saved = newShopNumber(); localStorage.setItem('hisaab-shop', saved); }
     setShop(saved);
-    setIsAdmin(new URLSearchParams(location.search).has('admin'));
     fetch('/api/config').then(r => r.json()).then(c => { caps.current = c; }).catch(() => {});
   }, []);
 
@@ -182,15 +180,6 @@ export default function Chat() {
     if (recognition) recognition.stop();
   }
 
-  async function resetAll() {
-    if (!confirm('Delete the books of every shop on this server?')) return;
-    const res = await fetch('/api/admin/reset', {
-      method: 'POST',
-      headers: { 'x-admin-token': process.env.NEXT_PUBLIC_ADMIN_TOKEN },
-    });
-    add('bot', res.ok ? 'All books cleared.' : 'Reset failed.');
-    refresh();
-  }
 
   function newChat() {
     setMessages([{ id: 0, who: 'bot', text: WELCOME, time: '' }]);
@@ -342,9 +331,6 @@ export default function Chat() {
         </div>
         <p className="caption">For testing. The shopkeeper never sees this screen.</p>
         {books ? <Books books={books} lastParse={lastParse} /> : <p className="caption">Loading…</p>}
-        {isAdmin && (
-          <button className="btn-outline danger" onClick={resetAll}>Reset all books</button>
-        )}
       </aside>
       {panel && <div className="scrim" onClick={() => setPanel(null)} />}
     </div>
